@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operator — BioPlant AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1 class="topbar-title">Operator</h1>
+    <div class="topbar-right">
+      <a class="topbar-link" href="/">Home</a>
+    </div>
+  </div>
+
+  <main class="page-wrap">
+    <div class="split-layout">
+      <!-- Left: Form -->
+      <form id="operatorForm" class="panel" novalidate>
+        <div class="panel-title">Operator Readings Entry</div>
+
+        <div class="form-grid-2">
+          <div class="field-row">
+            <label for="ph">pH (4.0-9.5)</label>
+            <input id="ph" name="ph" type="number" step="0.01" min="4.0" max="9.5" required placeholder="7.10" />
+          </div>
+          <div class="field-row">
+            <label for="temperature">Temperature (C)</label>
+            <input id="temperature" name="temperature" type="number" step="0.1" min="15" max="70" required placeholder="38.5" />
+          </div>
+          <div class="field-row">
+            <label for="biogas_flow">Biogas flow (m3/h)</label>
+            <input id="biogas_flow" name="biogas_flow" type="number" step="0.1" min="0" max="5000" required placeholder="420" />
+          </div>
+          <div class="field-row">
+            <label for="ch4">CH4 (%)</label>
+            <input id="ch4" name="ch4" type="number" step="0.1" min="0" max="100" required placeholder="61.5" />
+          </div>
+          <div class="field-row">
+            <label for="h2s">H2S (ppm)</label>
+            <input id="h2s" name="h2s" type="number" step="1" min="0" max="10000" required placeholder="180" />
+          </div>
+          <div class="field-row">
+            <label for="feed_rate">Feed rate (t/day)</label>
+            <input id="feed_rate" name="feed_rate" type="number" step="0.1" min="0" max="500" required placeholder="22.0" />
+          </div>
+        </div>
+
+        <div class="form-section-label">
+          Feed Split (must total 100%) &mdash; <span id="splitTotalText">Total: 100.0%</span>
+        </div>
+        <div class="form-grid-3">
+          <div class="field-row-compact">
+            <label for="straw_pct">Straw (%)</label>
+            <input id="straw_pct" name="straw_pct" type="number" step="0.1" min="0" max="100" required value="50" />
+          </div>
+          <div class="field-row-compact">
+            <label for="dung_pct">Dung (%)</label>
+            <input id="dung_pct" name="dung_pct" type="number" step="0.1" min="0" max="100" required value="40" />
+          </div>
+          <div class="field-row-compact">
+            <label for="algae_pct">Algae (%)</label>
+            <input id="algae_pct" name="algae_pct" type="number" step="0.1" min="0" max="100" required value="10" />
+          </div>
+        </div>
+
+        <div class="form-section-label">Equipment Running Hours</div>
+        <div class="form-grid-2">
+          <div class="field-row">
+            <label for="blower_hours">Blower (hrs)</label>
+            <input id="blower_hours" name="blower_hours" type="number" step="0.1" min="0" max="100000" required placeholder="1344" />
+          </div>
+          <div class="field-row">
+            <label for="compressor_hours">Compressor (hrs)</label>
+            <input id="compressor_hours" name="compressor_hours" type="number" step="0.1" min="0" max="100000" required placeholder="1310" />
+          </div>
+          <div class="field-row">
+            <label for="feed_pump_hours">Feed pump (hrs)</label>
+            <input id="feed_pump_hours" name="feed_pump_hours" type="number" step="0.1" min="0" max="100000" required placeholder="2104" />
+          </div>
+          <div class="field-row">
+            <label for="mixer_hours">Mixer (hrs)</label>
+            <input id="mixer_hours" name="mixer_hours" type="number" step="0.1" min="0" max="100000" required placeholder="3120" />
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <button type="submit" class="btn btn-dark" id="submitBtn">Submit</button>
+          <span id="statusMsg" class="save-note"></span>
+        </div>
+      </form>
+
+      <!-- Right: Recent entries table -->
+      <div class="panel">
+        <div class="panel-title">Recent Entries (Last 5)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th class="num">pH</th>
+                <th class="num">Temp (C)</th>
+                <th class="num">Flow (m3/h)</th>
+                <th class="num">CH4 (%)</th>
+                <th class="num">H2S (ppm)</th>
+                <th class="num">Feed (t/d)</th>
+                <th>Split S/D/A (%)</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody">
+              <tr><td colspan="8">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    const form = document.getElementById("operatorForm");
+    const statusMsg = document.getElementById("statusMsg");
+    const submitBtn = document.getElementById("submitBtn");
+    const entriesBody = document.getElementById("entriesBody");
+    const splitTotalText = document.getElementById("splitTotalText");
+
+    const strawInput = document.getElementById("straw_pct");
+    const dungInput = document.getElementById("dung_pct");
+    const algaeInput = document.getElementById("algae_pct");
+
+    function updateSplitTotal() {
+      const s = parseFloat(strawInput.value || "0");
+      const d = parseFloat(dungInput.value || "0");
+      const a = parseFloat(algaeInput.value || "0");
+      const total = s + d + a;
+      const valid = Math.abs(total - 100) <= 0.05;
+      splitTotalText.textContent = `Total: ${total.toFixed(1)}%` + (valid ? "" : " (must equal 100%)");
+      splitTotalText.className = valid ? "" : "error-note";
+      return valid;
+    }
+
+    [strawInput, dungInput, algaeInput].forEach((el) => {
+      el.addEventListener("input", updateSplitTotal);
+    });
+
+    function renderEntries(entries) {
+      if (!entries.length) {
+        entriesBody.innerHTML = '<tr><td colspan="8">No entries logged.</td></tr>';
+        return;
+      }
+      entriesBody.innerHTML = entries
+        .map(
+          (r) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(r.created_at)}</td>
+            <td class="num">${r.ph}</td>
+            <td class="num">${r.temperature}</td>
+            <td class="num">${r.biogas_flow}</td>
+            <td class="num">${r.ch4}</td>
+            <td class="num">${r.h2s}</td>
+            <td class="num">${r.feed_rate}</td>
+            <td>${r.straw_pct}/${r.dung_pct}/${r.algae_pct}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    async function loadRecent(prefillHours = false) {
+      try {
+        const data = await BioPlant.apiJson("/api/readings");
+        renderEntries(data.entries || []);
+        if (prefillHours && data.equipment_hours) {
+          const eh = data.equipment_hours;
+          if (eh["Blower"] !== undefined) document.getElementById("blower_hours").value = eh["Blower"];
+          if (eh["Compressor"] !== undefined) document.getElementById("compressor_hours").value = eh["Compressor"];
+          if (eh["Feed pump"] !== undefined) document.getElementById("feed_pump_hours").value = eh["Feed pump"];
+          if (eh["Mixer"] !== undefined) document.getElementById("mixer_hours").value = eh["Mixer"];
+        }
+      } catch (err) {
+        entriesBody.innerHTML = `<tr><td colspan="8">${BioPlant.escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statusMsg.textContent = "";
+      statusMsg.className = "save-note";
+
+      if (!form.reportValidity()) return;
+      if (!updateSplitTotal()) {
+        statusMsg.className = "error-note";
+        statusMsg.textContent = "Feed split must total 100%.";
+        return;
+      }
+
+      const payload = {
+        ph: parseFloat(document.getElementById("ph").value),
+        temperature: parseFloat(document.getElementById("temperature").value),
+        biogas_flow: parseFloat(document.getElementById("biogas_flow").value),
+        ch4: parseFloat(document.getElementById("ch4").value),
+        h2s: parseFloat(document.getElementById("h2s").value),
+        feed_rate: parseFloat(document.getElementById("feed_rate").value),
+        straw_pct: parseFloat(strawInput.value),
+        dung_pct: parseFloat(dungInput.value),
+        algae_pct: parseFloat(algaeInput.value),
+        blower_hours: parseFloat(document.getElementById("blower_hours").value),
+        compressor_hours: parseFloat(document.getElementById("compressor_hours").value),
+        feed_pump_hours: parseFloat(document.getElementById("feed_pump_hours").value),
+        mixer_hours: parseFloat(document.getElementById("mixer_hours").value),
+      };
+
+      submitBtn.disabled = true;
+      try {
+        await BioPlant.apiJson("/api/readings", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        statusMsg.textContent = "Saved";
+        await loadRecent(false);
+      } catch (err) {
+        statusMsg.className = "error-note";
+        statusMsg.textContent = err.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    loadRecent(true);
+  </script>
+</body>
+</html>

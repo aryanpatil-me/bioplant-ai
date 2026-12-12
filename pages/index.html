@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BioPlant AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1 class="topbar-title">BioPlant AI</h1>
+    <div class="topbar-right">
+      <span>Plant Control System</span>
+    </div>
+  </div>
+
+  <main class="home-wrap">
+    <div class="panel">
+      <div class="panel-title">Screens</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Station</th>
+            <th>Purpose</th>
+            <th style="width: 120px;">Open</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Operator</strong></td>
+            <td>Log pH, temperature, biogas flow, gas quality, feed rate, feed split, and equipment hours.</td>
+            <td><a class="btn btn-dark" href="/operator">Operator</a></td>
+          </tr>
+          <tr>
+            <td><strong>Lab</strong></td>
+            <td>Record sample type, date, VFA, lipid, BMP, C/N ratio, and notes.</td>
+            <td><a class="btn btn-dark" href="/lab">Lab</a></td>
+          </tr>
+          <tr>
+            <td><strong>Logistics</strong></td>
+            <td>Update straw, dung, and algae stock levels and log incoming deliveries.</td>
+            <td><a class="btn btn-dark" href="/logistics">Logistics</a></td>
+          </tr>
+          <tr>
+            <td><strong>Manager</strong></td>
+            <td>View plant flow diagram, readings, AI suggestion, mode switch, and maintenance schedule.</td>
+            <td><a class="btn btn-dark" href="/manager">Manager</a></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="form-footer">
+        <button type="button" class="btn btn-outline" id="seedBtn">Seed Sample Data</button>
+        <span id="seedStatus" class="save-note"></span>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    const seedBtn = document.getElementById("seedBtn");
+    const seedStatus = document.getElementById("seedStatus");
+
+    seedBtn.addEventListener("click", async () => {
+      seedBtn.disabled = true;
+      seedStatus.className = "save-note";
+      seedStatus.textContent = "Seeding...";
+      try {
+        await BioPlant.apiJson("/api/seed", { method: "POST" });
+        seedStatus.textContent = "Sample data loaded.";
+      } catch (err) {
+        seedStatus.className = "error-note";
+        seedStatus.textContent = err.message;
+      } finally {
+        seedBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

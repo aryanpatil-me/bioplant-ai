@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manager — BioPlant AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1 class="topbar-title">Manager</h1>
+    <div class="topbar-right">
+      <span id="topStatusWrap"></span>
+      <span id="topSetpoint">Feed setpoint: -- t/day</span>
+      <span id="refreshTime" class="hint-inline">Auto-refresh: 5s</span>
+      <a class="topbar-link" href="/">Home</a>
+    </div>
+  </div>
+
+  <main class="page-wrap">
+    <!-- Top Section: Plant Flow Diagram (Left) + Box Readings Table (Right) -->
+    <section class="mgr-top">
+      <div class="panel">
+        <div class="panel-title">Plant Flow Diagram (Click a unit to view readings)</div>
+        <div class="flow-diagram-scroll">
+          <div class="flow-grid">
+            <!-- Row 1: Straw -> Blend tank -->
+            <button type="button" class="flow-box" data-node="straw" style="grid-column:1; grid-row:1;">
+              <span>Straw</span><span class="node-marker"></span>
+            </button>
+
+            <!-- Col 2: Straw/Dung/Algae merge arrows -->
+            <div class="flow-arrow" style="grid-column:2; grid-row:1 / span 5;">
+              <svg class="flow-arrow-svg" width="22" height="134" viewBox="0 0 22 134" aria-hidden="true">
+                <line x1="0" y1="19" x2="11" y2="19" stroke="#333333" stroke-width="1.2" />
+                <line x1="0" y1="67" x2="20" y2="67" stroke="#333333" stroke-width="1.2" />
+                <line x1="0" y1="115" x2="11" y2="115" stroke="#333333" stroke-width="1.2" />
+                <line x1="11" y1="19" x2="11" y2="115" stroke="#333333" stroke-width="1.2" />
+                <polyline points="16,63 21,67 16,71" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <!-- Row 3: Dung -> Blend tank -> Digester -> Gas cleaning -> Upgrader -> CBG -->
+            <button type="button" class="flow-box" data-node="dung" style="grid-column:1; grid-row:3;">
+              <span>Dung</span><span class="node-marker"></span>
+            </button>
+
+            <button type="button" class="flow-box" data-node="blend" style="grid-column:3; grid-row:3;">
+              <span>Blend tank</span><span class="node-marker"></span>
+            </button>
+
+            <div class="flow-arrow" style="grid-column:4; grid-row:3;">
+              <svg class="flow-arrow-svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <line x1="0" y1="8" x2="18" y2="8" stroke="#333333" stroke-width="1.2" />
+                <polyline points="14,4 19,8 14,12" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <button type="button" class="flow-box selected" data-node="digester" style="grid-column:5; grid-row:3;">
+              <span>Digester</span><span class="node-marker"></span>
+            </button>
+
+            <div class="flow-arrow" style="grid-column:6; grid-row:3;">
+              <svg class="flow-arrow-svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <line x1="0" y1="8" x2="18" y2="8" stroke="#333333" stroke-width="1.2" />
+                <polyline points="14,4 19,8 14,12" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <button type="button" class="flow-box" data-node="gas_cleaning" style="grid-column:7; grid-row:3;">
+              <span>Gas cleaning</span><span class="node-marker"></span>
+            </button>
+
+            <div class="flow-arrow" style="grid-column:8; grid-row:3;">
+              <svg class="flow-arrow-svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <line x1="0" y1="8" x2="18" y2="8" stroke="#333333" stroke-width="1.2" />
+                <polyline points="14,4 19,8 14,12" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <button type="button" class="flow-box" data-node="upgrader" style="grid-column:9; grid-row:3;">
+              <span>Upgrader</span><span class="node-marker"></span>
+            </button>
+
+            <div class="flow-arrow" style="grid-column:10; grid-row:3;">
+              <svg class="flow-arrow-svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <line x1="0" y1="8" x2="18" y2="8" stroke="#333333" stroke-width="1.2" />
+                <polyline points="14,4 19,8 14,12" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <button type="button" class="flow-box" data-node="cbg" style="grid-column:11; grid-row:3;">
+              <span>CBG</span><span class="node-marker"></span>
+            </button>
+
+            <!-- Row 4: Digestate split down arrow -->
+            <div class="flow-arrow" style="grid-column:5; grid-row:4;">
+              <svg class="flow-arrow-svg" width="16" height="14" viewBox="0 0 16 14" aria-hidden="true">
+                <line x1="8" y1="0" x2="8" y2="12" stroke="#333333" stroke-width="1.2" />
+                <polyline points="4,8 8,13 12,8" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <!-- Row 5: Algae pond, Digestate -> Manure -->
+            <button type="button" class="flow-box" data-node="algae" style="grid-column:1; grid-row:5;">
+              <span>Algae pond</span><span class="node-marker"></span>
+            </button>
+
+            <button type="button" class="flow-box" data-node="digestate" style="grid-column:5; grid-row:5;">
+              <span>Digestate</span><span class="node-marker"></span>
+            </button>
+
+            <div class="flow-arrow" style="grid-column:6; grid-row:5;">
+              <svg class="flow-arrow-svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <line x1="0" y1="8" x2="18" y2="8" stroke="#333333" stroke-width="1.2" />
+                <polyline points="14,4 19,8 14,12" fill="none" stroke="#333333" stroke-width="1.2" />
+              </svg>
+            </div>
+
+            <button type="button" class="flow-box" data-node="manure" style="grid-column:7; grid-row:5;">
+              <span>Manure</span><span class="node-marker"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title" id="nodePanelTitle">Unit Readings: Digester</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th class="num">Value</th>
+                <th>Unit</th>
+                <th>Last updated</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="nodeReadingsBody">
+              <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Middle Section: Operator | Lab | Logistics (Equal width, tables only) -->
+    <section class="mgr-middle">
+      <div class="panel">
+        <div class="panel-title">Operator (Latest Readings)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th class="num">Value</th>
+                <th>Unit</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="opSummaryBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Lab (Latest Results)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th class="num">Value</th>
+                <th>Unit</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="labSummaryBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Logistics (Stock &amp; Deliveries)</div>
+        <div class="table-wrap" style="margin-bottom: 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th class="num">Stock (t)</th>
+                <th class="num">Cover (d)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="logStockBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Material</th>
+                <th class="num">Qty (t)</th>
+                <th>Supplier</th>
+              </tr>
+            </thead>
+            <tbody id="logDeliveriesBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Section: AI Suggestion & Mode (Left) | Equipment Maintenance (Right) -->
+    <section class="mgr-bottom">
+      <div class="panel">
+        <div class="panel-title">AI Suggestion and Mode</div>
+        <div class="ai-block" id="aiBlock">
+          <h3>AI suggestion</h3>
+          <p>Loading...</p>
+        </div>
+        <div class="mode-radios" id="modeRadios" role="radiogroup" aria-label="Control Mode">
+          <strong>Mode:</strong>
+          <label><input type="radio" name="controlMode" value="Advisory" /> Advisory</label>
+          <label><input type="radio" name="controlMode" value="Semi-auto" /> Semi-auto</label>
+          <label><input type="radio" name="controlMode" value="Auto" /> Auto</label>
+          <span id="modeFeedback" class="hint-inline"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Equipment Maintenance</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Equipment</th>
+                <th class="num">Hours Since Service</th>
+                <th class="num">Limit (hrs)</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="maintenanceBody">
+              <tr><td colspan="5">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    const NODE_TITLES = {
+      straw: "Straw",
+      dung: "Dung",
+      algae: "Algae pond",
+      blend: "Blend tank",
+      digester: "Digester",
+      gas_cleaning: "Gas cleaning",
+      upgrader: "Upgrader",
+      cbg: "CBG",
+      digestate: "Digestate",
+      manure: "Manure",
+    };
+
+    let selectedNode = "digester";
+    let lastDashboard = null;
+    let lastLogistics = null;
+
+    function getStockItem(dash, material) {
+      return (dash.stock || []).find((s) => s.material === material) || null;
+    }
+
+    function getEquipmentItem(dash, name) {
+      return (dash.equipment || []).find((e) => e.name === name) || null;
+    }
+
+    function buildNodeRows(dash, nodeId) {
+      const r = dash.latest_reading;
+      const lab = dash.latest_lab;
+      const kpis = dash.kpis || {};
+      const rTime = r ? r.created_at : "-";
+      const lTime = lab ? lab.sample_date : "-";
+
+      const noDataRow = (param, unit) => ({
+        param,
+        value: "No data",
+        unit,
+        updated: "-",
+        color: null,
+      });
+
+      if (nodeId === "straw" || nodeId === "dung") {
+        const s = getStockItem(dash, nodeId);
+        if (!s) {
+          return [noDataRow("Stock", "tonnes"), noDataRow("Days of cover", "days")];
+        }
+        const coverVal = s.days_of_cover === null ? "No data" : s.days_of_cover;
+        const coverColor =
+          s.days_of_cover === null
+            ? null
+            : s.days_of_cover < 3
+            ? "red"
+            : s.days_of_cover < 7
+            ? "amber"
+            : "green";
+        return [
+          {
+            param: "Stock",
+            value: s.tonnes,
+            unit: "tonnes",
+            updated: s.updated_at || "-",
+            color: "green",
+          },
+          {
+            param: "Days of cover",
+            value: coverVal,
+            unit: "days",
+            updated: s.updated_at || "-",
+            color: coverColor,
+          },
+        ];
+      }
+
+      if (nodeId === "algae") {
+        return [
+          r
+            ? {
+                param: "Algae share in feed",
+                value: r.algae_pct,
+                unit: "%",
+                updated: rTime,
+                color: r.algae_pct > 25 ? "red" : r.algae_pct >= 18 ? "amber" : "green",
+              }
+            : noDataRow("Algae share in feed", "%"),
+          lab
+            ? {
+                param: "Latest lipid (lab)",
+                value: lab.lipid,
+                unit: "%",
+                updated: lTime,
+                color: lab.lipid > 10 ? "amber" : "green",
+              }
+            : noDataRow("Latest lipid (lab)", "%"),
+        ];
+      }
+
+      if (nodeId === "blend") {
+        if (!r) {
+          return [
+            noDataRow("Feed split (S/D/A)", "%"),
+            noDataRow("C/N ratio", "ratio"),
+            noDataRow("Feed rate", "t/day"),
+          ];
+        }
+        const splitColor = r.straw_pct > 60 || r.algae_pct > 25 ? "red" : "green";
+        const cnColor = kpis.cn_ratio < 20 ? "red" : kpis.cn_ratio > 30 ? "amber" : "green";
+        return [
+          {
+            param: "Feed split (S/D/A)",
+            value: `${r.straw_pct} / ${r.dung_pct} / ${r.algae_pct}`,
+            unit: "%",
+            updated: rTime,
+            color: splitColor,
+          },
+          {
+            param: "C/N ratio",
+            value: kpis.cn_ratio,
+            unit: "ratio",
+            updated: rTime,
+            color: cnColor,
+          },
+          {
+            param: "Feed rate",
+            value: r.feed_rate,
+            unit: "t/day",
+            updated: rTime,
+            color: "green",
+          },
+        ];
+      }
+
+      if (nodeId === "digester") {
+        return [
+          r
+            ? {
+                param: "pH",
+                value: r.ph,
+                unit: "pH",
+                updated: rTime,
+                color: r.ph < 7.0 ? "red" : r.ph < 7.15 ? "amber" : "green",
+              }
+            : noDataRow("pH", "pH"),
+          r
+            ? {
+                param: "Temperature",
+                value: r.temperature,
+                unit: "C",
+                updated: rTime,
+                color: r.temperature < 30 || r.temperature > 58 ? "amber" : "green",
+              }
+            : noDataRow("Temperature", "C"),
+          lab
+            ? {
+                param: "VFA (latest lab)",
+                value: lab.vfa,
+                unit: "mg/L",
+                updated: lTime,
+                color: lab.vfa > 2000 ? "red" : lab.vfa > 1500 ? "amber" : "green",
+              }
+            : noDataRow("VFA (latest lab)", "mg/L"),
+        ];
+      }
+
+      if (nodeId === "gas_cleaning") {
+        const blower = getEquipmentItem(dash, "Blower");
+        return [
+          r
+            ? {
+                param: "H2S",
+                value: r.h2s,
+                unit: "ppm",
+                updated: rTime,
+                color: r.h2s > 500 ? "red" : r.h2s > 250 ? "amber" : "green",
+              }
+            : noDataRow("H2S", "ppm"),
+          r
+            ? {
+                param: "Biogas flow",
+                value: r.biogas_flow,
+                unit: "m3/h",
+                updated: rTime,
+                color: "green",
+              }
+            : noDataRow("Biogas flow", "m3/h"),
+          blower
+            ? {
+                param: "Blower running hours",
+                value: blower.hours_since_service,
+                unit: "hrs",
+                updated: r ? rTime : (blower.last_serviced_at || "-"),
+                color: blower.status,
+              }
+            : noDataRow("Blower running hours", "hrs"),
+        ];
+      }
+
+      if (nodeId === "upgrader") {
+        const comp = getEquipmentItem(dash, "Compressor");
+        return [
+          r
+            ? {
+                param: "CH4",
+                value: r.ch4,
+                unit: "%",
+                updated: rTime,
+                color: r.ch4 < 50 ? "red" : r.ch4 < 55 ? "amber" : "green",
+              }
+            : noDataRow("CH4", "%"),
+          comp
+            ? {
+                param: "Compressor running hours",
+                value: comp.hours_since_service,
+                unit: "hrs",
+                updated: r ? rTime : (comp.last_serviced_at || "-"),
+                color: comp.status,
+              }
+            : noDataRow("Compressor running hours", "hrs"),
+        ];
+      }
+
+      if (nodeId === "cbg") {
+        return [
+          dash.has_reading
+            ? {
+                param: "Predicted CBG",
+                value: kpis.predicted_cbg_kg_day,
+                unit: "kg/day",
+                updated: rTime,
+                color: "green",
+              }
+            : noDataRow("Predicted CBG", "kg/day"),
+        ];
+      }
+
+      if (nodeId === "digestate") {
+        if (!lab) {
+          return [noDataRow("Digestate VFA", "mg/L"), noDataRow("Digestate C/N", "ratio")];
+        }
+        return [
+          {
+            param: "Digestate VFA",
+            value: lab.vfa,
+            unit: "mg/L",
+            updated: lTime,
+            color: lab.vfa > 2000 ? "red" : lab.vfa > 1500 ? "amber" : "green",
+          },
+          {
+            param: "Digestate C/N",
+            value: lab.cn_ratio,
+            unit: "ratio",
+            updated: lTime,
+            color: "green",
+          },
+        ];
+      }
+
+      return [noDataRow("Manure output", "t/day")];
+    }
+
+    function updateFlowDiagramMarkers(dash) {
+      document.querySelectorAll(".flow-box").forEach((btn) => {
+        const nodeId = btn.dataset.node;
+        btn.classList.toggle("selected", nodeId === selectedNode);
+        const rows = buildNodeRows(dash, nodeId);
+        const hasAlarm = rows.some((row) => row.color === "red");
+        const hasWatch = rows.some((row) => row.color === "amber");
+        const markerEl = btn.querySelector(".node-marker");
+        if (hasAlarm) {
+          markerEl.innerHTML = '<span class="status-marker marker-red" title="Alarm"></span>';
+        } else if (hasWatch) {
+          markerEl.innerHTML = '<span class="status-marker marker-amber" title="Watch"></span>';
+        } else {
+          markerEl.innerHTML = "";
+        }
+      });
+    }
+
+    function renderNodePanel(dash) {
+      document.getElementById("nodePanelTitle").textContent =
+        `Unit Readings: ${NODE_TITLES[selectedNode] || selectedNode}`;
+      const rows = buildNodeRows(dash, selectedNode);
+      const tbody = document.getElementById("nodeReadingsBody");
+      tbody.innerHTML = rows
+        .map(
+          (row) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(row.param)}</td>
+            <td class="num">${BioPlant.escapeHtml(row.value)}</td>
+            <td>${BioPlant.escapeHtml(row.unit)}</td>
+            <td>${BioPlant.escapeHtml(row.updated)}</td>
+            <td>${row.color ? BioPlant.renderStatus(row.color) : "-"}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderOperatorSummary(dash) {
+      const tbody = document.getElementById("opSummaryBody");
+      const r = dash.latest_reading;
+      if (!r) {
+        tbody.innerHTML = '<tr><td colspan="4">No data</td></tr>';
+        return;
+      }
+      const rows = [
+        ["pH", r.ph, "pH", r.ph < 7.0 ? "red" : r.ph < 7.15 ? "amber" : "green"],
+        ["Temperature", r.temperature, "C", r.temperature < 30 || r.temperature > 58 ? "amber" : "green"],
+        ["Biogas flow", r.biogas_flow, "m3/h", "green"],
+        ["CH4", r.ch4, "%", r.ch4 < 50 ? "red" : r.ch4 < 55 ? "amber" : "green"],
+        ["H2S", r.h2s, "ppm", r.h2s > 500 ? "red" : r.h2s > 250 ? "amber" : "green"],
+        ["Feed rate", r.feed_rate, "t/day", "green"],
+        ["Feed split (S/D/A)", `${r.straw_pct}/${r.dung_pct}/${r.algae_pct}`, "%", (r.straw_pct > 60 || r.algae_pct > 25) ? "red" : "green"],
+      ];
+      tbody.innerHTML = rows
+        .map(
+          ([p, v, u, c]) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(p)}</td>
+            <td class="num">${BioPlant.escapeHtml(v)}</td>
+            <td>${BioPlant.escapeHtml(u)}</td>
+            <td>${BioPlant.renderStatus(c)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderLabSummary(dash) {
+      const tbody = document.getElementById("labSummaryBody");
+      const lab = dash.latest_lab;
+      if (!lab) {
+        tbody.innerHTML = '<tr><td colspan="4">No data</td></tr>';
+        return;
+      }
+      const rows = [
+        ["Sample", `${lab.sample_type} (${lab.sample_date})`, "-", "green"],
+        ["VFA", lab.vfa, "mg/L", lab.vfa > 2000 ? "red" : lab.vfa > 1500 ? "amber" : "green"],
+        ["Lipid", lab.lipid, "%", lab.lipid > 10 ? "amber" : "green"],
+        ["BMP", lab.bmp, "L/kg VS", "green"],
+        ["Lab C/N", lab.cn_ratio, "ratio", lab.cn_ratio < 20 ? "red" : lab.cn_ratio > 30 ? "amber" : "green"],
+      ];
+      tbody.innerHTML = rows
+        .map(
+          ([p, v, u, c]) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(p)}</td>
+            <td class="num">${BioPlant.escapeHtml(v)}</td>
+            <td>${BioPlant.escapeHtml(u)}</td>
+            <td>${BioPlant.renderStatus(c)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderLogisticsSummary(dash, logData) {
+      const stockBody = document.getElementById("logStockBody");
+      const stock = dash.stock || [];
+      if (!stock.length) {
+        stockBody.innerHTML = '<tr><td colspan="4">No data</td></tr>';
+      } else {
+        stockBody.innerHTML = stock
+          .map((s) => {
+            const cover = s.days_of_cover === null ? "No data" : s.days_of_cover;
+            return `
+              <tr>
+                <td>${BioPlant.escapeHtml(s.material)}</td>
+                <td class="num">${s.tonnes}</td>
+                <td class="num">${BioPlant.escapeHtml(cover)}</td>
+                <td>${BioPlant.renderStatus(s.status)}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      const delBody = document.getElementById("logDeliveriesBody");
+      const deliveries = (logData && logData.entries) || [];
+      if (!deliveries.length) {
+        delBody.innerHTML = '<tr><td colspan="4">No deliveries logged.</td></tr>';
+      } else {
+        delBody.innerHTML = deliveries
+          .slice(0, 4)
+          .map(
+            (d) => `
+            <tr>
+              <td>${BioPlant.escapeHtml(d.delivery_date)}</td>
+              <td>${BioPlant.escapeHtml(d.material)}</td>
+              <td class="num">${d.quantity}</td>
+              <td>${BioPlant.escapeHtml(d.supplier)}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+    }
+
+    function buildAiStructured(dash) {
+      const rec = dash.latest_recommendation;
+      const r = dash.latest_reading;
+      const lab = dash.latest_lab;
+      const kpis = dash.kpis || {};
+
+      if (!dash.has_reading || !rec || rec.reason_code === "optimal") {
+        return { noAction: true, rec };
+      }
+
+      const code = rec.reason_code;
+      const vfaText = lab ? `${lab.vfa} mg/L` : "No data";
+      const sp = rec.proposed_feed_setpoint;
+
+      if (code === "critical_acid") {
+        return {
+          noAction: false,
+          rec,
+          problem: `Digester pH is ${r.ph}, below the 6.5 critical limit. PLC would stop the feed pump.`,
+          reason: "Excess organic acids drop pH into the danger zone and stop methane-producing bacteria.",
+          suggestion: `Reduce feed rate by 25% to ${sp} t/day immediately and allow pH to recover.`,
+        };
+      }
+      if (code === "high_acid") {
+        return {
+          noAction: false,
+          rec,
+          problem: `Digester pH is ${r.ph} and latest lab VFA is ${vfaText} (limits: pH >= 7.0, VFA <= 2000 mg/L).`,
+          reason: "Volatile fatty acids are building up faster than bacteria consume them, risking digester souring.",
+          suggestion: `Reduce feed rate by 15% to ${sp} t/day and re-check pH and VFA.`,
+        };
+      }
+      if (code === "ammonia_risk") {
+        return {
+          noAction: false,
+          rec,
+          problem: `Algae share is ${r.algae_pct}% of the feed, so the C/N ratio is ${kpis.cn_ratio}, below the 20 to 30 target.`,
+          reason: "Algae contain a lot of nitrogen. Too much releases ammonia, which slows the bacteria that make gas.",
+          suggestion: `Reduce algae below 25% or add more straw, and trim feed by 10% to ${sp} t/day.`,
+        };
+      }
+      if (code === "scum_risk") {
+        return {
+          noAction: false,
+          rec,
+          problem: `Straw share is ${r.straw_pct}% of the feed, above the 60% limit.`,
+          reason: "Too much straw floats to the top and forms a thick scum layer that traps gas.",
+          suggestion: `Reduce straw share below 60% and trim feed by 10% to ${sp} t/day.`,
+        };
+      }
+      if (code === "mild_acid") {
+        return {
+          noAction: false,
+          rec,
+          problem: `Digester pH is ${r.ph} and lab VFA is ${vfaText}, trending toward acidification.`,
+          reason: "Early acid accumulation lowers methane yield if feed rate stays unchanged.",
+          suggestion: `Reduce feed rate by 8% to ${sp} t/day to stabilize the digester.`,
+        };
+      }
+      if (code === "high_cn") {
+        return {
+          noAction: false,
+          rec,
+          problem: `C/N ratio is ${kpis.cn_ratio}, above the 20 to 30 target.`,
+          reason: "Low nitrogen limits bacterial growth and slows digestion of straw carbon.",
+          suggestion: `Add dung or algae to raise nitrogen and hold feed steady at ${sp} t/day.`,
+        };
+      }
+      if (code === "low_stock") {
+        const lowList = (dash.stock_alerts || [])
+          .map((s) => `${s.material} (${s.days_of_cover} days)`)
+          .join(", ");
+        return {
+          noAction: false,
+          rec,
+          problem: `Stock cover is below 7 days for ${lowList}.`,
+          reason: "Running out of a feedstock forces sudden mix changes that upset digester bacteria.",
+          suggestion: `Schedule a delivery and reduce feed by 10% to ${sp} t/day until stock recovers.`,
+        };
+      }
+      return {
+        noAction: false,
+        rec,
+        problem: rec.text,
+        reason: "Current operating rule triggered.",
+        suggestion: `Adjust feed setpoint to ${sp} t/day.`,
+      };
+    }
+
+    function renderAiSuggestion(dash) {
+      const block = document.getElementById("aiBlock");
+      const info = buildAiStructured(dash);
+
+      if (info.noAction) {
+        block.innerHTML = `
+          <h3>AI suggestion</h3>
+          <p>No action needed. All readings are within limits.</p>
+        `;
+      } else {
+        const rec = info.rec;
+        let actionHtml = "";
+        if (rec.status === "pending") {
+          actionHtml = `
+            <div class="ai-actions">
+              <button type="button" class="btn btn-dark" data-approve="${rec.id}">Approve</button>
+              <button type="button" class="btn btn-outline" data-reject="${rec.id}">Reject</button>
+            </div>
+          `;
+        } else if (rec.status === "auto-applied") {
+          actionHtml = `<div class="ai-actions"><span>Applied automatically (feed setpoint: ${rec.proposed_feed_setpoint} t/day).</span></div>`;
+        } else if (rec.status === "approved") {
+          actionHtml = `<div class="ai-actions"><span>Approved (feed setpoint: ${rec.proposed_feed_setpoint} t/day).</span></div>`;
+        } else {
+          actionHtml = `<div class="ai-actions"><span>Rejected.</span></div>`;
+        }
+
+        block.innerHTML = `
+          <h3>AI suggestion</h3>
+          <p><strong>Problem:</strong> ${BioPlant.escapeHtml(info.problem)}</p>
+          <p><strong>Reason:</strong> ${BioPlant.escapeHtml(info.reason)}</p>
+          <p><strong>Suggestion:</strong> ${BioPlant.escapeHtml(info.suggestion)}</p>
+          ${actionHtml}
+        `;
+      }
+
+      document.querySelectorAll('input[name="controlMode"]').forEach((radio) => {
+        radio.checked = radio.value === dash.mode;
+      });
+    }
+
+    function renderMaintenance(dash) {
+      const tbody = document.getElementById("maintenanceBody");
+      const eq = dash.equipment || [];
+      if (!eq.length) {
+        tbody.innerHTML = '<tr><td colspan="5">No equipment data.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = eq
+        .map(
+          (item) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(item.name)}</td>
+            <td class="num">${item.hours_since_service}</td>
+            <td class="num">${item.service_limit}</td>
+            <td>${BioPlant.renderStatus(item.status)}</td>
+            <td>
+              <button type="button" class="btn btn-outline" data-service="${BioPlant.escapeHtml(item.name)}">
+                Mark serviced
+              </button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    async function loadAll() {
+      try {
+        const [dash, logData] = await Promise.all([
+          BioPlant.apiJson("/api/dashboard"),
+          BioPlant.apiJson("/api/logistics"),
+        ]);
+        lastDashboard = dash;
+        lastLogistics = logData;
+
+        document.getElementById("topStatusWrap").innerHTML = BioPlant.renderStatus(
+          dash.overall_status,
+          `Status: ${BioPlant.statusText(dash.overall_status)}`
+        );
+        document.getElementById("topSetpoint").textContent =
+          `Feed setpoint: ${dash.current_feed_setpoint} t/day`;
+        document.getElementById("refreshTime").textContent =
+          `Updated ${new Date().toLocaleTimeString()} (5s)`;
+
+        updateFlowDiagramMarkers(dash);
+        renderNodePanel(dash);
+        renderOperatorSummary(dash);
+        renderLabSummary(dash);
+        renderLogisticsSummary(dash, logData);
+        renderAiSuggestion(dash);
+        renderMaintenance(dash);
+      } catch (err) {
+        document.getElementById("refreshTime").textContent = err.message;
+      }
+    }
+
+    // Click flow boxes
+    document.querySelectorAll(".flow-box").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedNode = btn.dataset.node;
+        if (lastDashboard) {
+          updateFlowDiagramMarkers(lastDashboard);
+          renderNodePanel(lastDashboard);
+        }
+      });
+    });
+
+    // Mode radio buttons
+    document.getElementById("modeRadios").addEventListener("change", async (e) => {
+      if (e.target.name !== "controlMode") return;
+      const mode = e.target.value;
+      const fb = document.getElementById("modeFeedback");
+      try {
+        await BioPlant.apiJson("/api/settings/mode", {
+          method: "POST",
+          body: JSON.stringify({ mode }),
+        });
+        fb.textContent = `Mode: ${mode}`;
+        await loadAll();
+      } catch (err) {
+        fb.textContent = err.message;
+      }
+    });
+
+    // Approve / Reject
+    document.getElementById("aiBlock").addEventListener("click", async (e) => {
+      const approveBtn = e.target.closest("[data-approve]");
+      const rejectBtn = e.target.closest("[data-reject]");
+      if (!approveBtn && !rejectBtn) return;
+      const id = approveBtn ? approveBtn.dataset.approve : rejectBtn.dataset.reject;
+      const action = approveBtn ? "approve" : "reject";
+      try {
+        await BioPlant.apiJson(`/api/recommendations/${id}/${action}`, { method: "POST" });
+        await loadAll();
+      } catch (err) {
+        document.getElementById("modeFeedback").textContent = err.message;
+      }
+    });
+
+    // Mark serviced
+    document.getElementById("maintenanceBody").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-service]");
+      if (!btn) return;
+      const name = btn.dataset.service;
+      try {
+        await BioPlant.apiJson(`/api/equipment/${encodeURIComponent(name)}/service`, {
+          method: "POST",
+        });
+        await loadAll();
+      } catch (err) {
+        document.getElementById("modeFeedback").textContent = err.message;
+      }
+    });
+
+    loadAll();
+    setInterval(loadAll, 5000);
+  </script>
+</body>
+</html>

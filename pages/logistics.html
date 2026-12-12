@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logistics — BioPlant AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="topbar">
+    <h1 class="topbar-title">Logistics</h1>
+    <div class="topbar-right">
+      <a class="topbar-link" href="/">Home</a>
+    </div>
+  </div>
+
+  <main class="page-wrap">
+    <div class="split-layout">
+      <!-- Left: Forms -->
+      <div class="panel">
+        <div class="panel-title">Stock &amp; Delivery Entry</div>
+
+        <form id="stockForm" novalidate>
+          <div class="form-section-label" style="margin-top:0; padding-top:0; border-top:none;">Current Stock</div>
+          <div class="form-grid-3">
+            <div class="field-row-compact">
+              <label for="stock_straw">Straw (t)</label>
+              <input id="stock_straw" name="straw" type="number" step="0.1" min="0" max="50000" required />
+            </div>
+            <div class="field-row-compact">
+              <label for="stock_dung">Dung (t)</label>
+              <input id="stock_dung" name="dung" type="number" step="0.1" min="0" max="50000" required />
+            </div>
+            <div class="field-row-compact">
+              <label for="stock_algae">Algae (t)</label>
+              <input id="stock_algae" name="algae" type="number" step="0.1" min="0" max="50000" required />
+            </div>
+          </div>
+          <div class="form-footer">
+            <button type="submit" class="btn btn-dark" id="stockSubmitBtn">Submit Stock</button>
+            <span id="stockStatusMsg" class="save-note"></span>
+          </div>
+        </form>
+
+        <form id="deliveryForm" novalidate>
+          <div class="form-section-label">New Delivery</div>
+          <div class="form-grid-2">
+            <div class="field-row">
+              <label for="supplier">Supplier</label>
+              <input id="supplier" name="supplier" type="text" maxlength="120" required placeholder="GreenField Agro" />
+            </div>
+            <div class="field-row">
+              <label for="material">Material</label>
+              <select id="material" name="material" required>
+                <option value="straw">Straw</option>
+                <option value="dung">Dung</option>
+                <option value="algae">Algae</option>
+              </select>
+            </div>
+            <div class="field-row">
+              <label for="quantity">Quantity (t)</label>
+              <input id="quantity" name="quantity" type="number" step="0.1" min="0.1" max="5000" required placeholder="25" />
+            </div>
+            <div class="field-row">
+              <label for="delivery_date">Date</label>
+              <input id="delivery_date" name="delivery_date" type="date" required />
+            </div>
+          </div>
+          <div class="form-footer">
+            <button type="submit" class="btn btn-dark" id="deliverySubmitBtn">Submit Delivery</button>
+            <span id="deliveryStatusMsg" class="save-note"></span>
+          </div>
+        </form>
+      </div>
+
+      <!-- Right: Stock + Recent deliveries tables -->
+      <div class="panel">
+        <div class="panel-title">Current Stock</div>
+        <div class="table-wrap" style="margin-bottom: 14px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Material</th>
+                <th class="num">Stock (t)</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="stockBody">
+              <tr><td colspan="3">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel-title">Recent Deliveries (Last 5)</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Material</th>
+                <th class="num">Quantity (t)</th>
+                <th>Supplier</th>
+              </tr>
+            </thead>
+            <tbody id="entriesBody">
+              <tr><td colspan="4">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+  <script>
+    const stockForm = document.getElementById("stockForm");
+    const deliveryForm = document.getElementById("deliveryForm");
+    const stockStatusMsg = document.getElementById("stockStatusMsg");
+    const deliveryStatusMsg = document.getElementById("deliveryStatusMsg");
+    const stockSubmitBtn = document.getElementById("stockSubmitBtn");
+    const deliverySubmitBtn = document.getElementById("deliverySubmitBtn");
+    const stockBody = document.getElementById("stockBody");
+    const entriesBody = document.getElementById("entriesBody");
+    const deliveryDateInput = document.getElementById("delivery_date");
+
+    deliveryDateInput.value = new Date().toISOString().slice(0, 10);
+
+    function renderStockTable(rows) {
+      if (!rows.length) {
+        stockBody.innerHTML = '<tr><td colspan="3">No stock data.</td></tr>';
+        return;
+      }
+      stockBody.innerHTML = rows
+        .map(
+          (s) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(s.material)}</td>
+            <td class="num">${Number(s.tonnes).toFixed(1)}</td>
+            <td>${BioPlant.escapeHtml(s.updated_at)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function renderEntries(entries) {
+      if (!entries.length) {
+        entriesBody.innerHTML = '<tr><td colspan="4">No deliveries logged.</td></tr>';
+        return;
+      }
+      entriesBody.innerHTML = entries
+        .map(
+          (d) => `
+          <tr>
+            <td>${BioPlant.escapeHtml(d.delivery_date)}</td>
+            <td>${BioPlant.escapeHtml(d.material)}</td>
+            <td class="num">${d.quantity}</td>
+            <td>${BioPlant.escapeHtml(d.supplier)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    async function loadLogistics() {
+      try {
+        const data = await BioPlant.apiJson("/api/logistics");
+        const stock = data.stock || {};
+        document.getElementById("stock_straw").value = stock.straw ?? 0;
+        document.getElementById("stock_dung").value = stock.dung ?? 0;
+        document.getElementById("stock_algae").value = stock.algae ?? 0;
+        renderStockTable(data.stock_rows || []);
+        renderEntries(data.entries || []);
+      } catch (err) {
+        entriesBody.innerHTML = `<tr><td colspan="4">${BioPlant.escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    stockForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      stockStatusMsg.textContent = "";
+      stockStatusMsg.className = "save-note";
+      if (!stockForm.reportValidity()) return;
+
+      const payload = {
+        straw: parseFloat(document.getElementById("stock_straw").value),
+        dung: parseFloat(document.getElementById("stock_dung").value),
+        algae: parseFloat(document.getElementById("stock_algae").value),
+      };
+
+      stockSubmitBtn.disabled = true;
+      try {
+        await BioPlant.apiJson("/api/stock", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        stockStatusMsg.textContent = "Saved";
+        await loadLogistics();
+      } catch (err) {
+        stockStatusMsg.className = "error-note";
+        stockStatusMsg.textContent = err.message;
+      } finally {
+        stockSubmitBtn.disabled = false;
+      }
+    });
+
+    deliveryForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      deliveryStatusMsg.textContent = "";
+      deliveryStatusMsg.className = "save-note";
+      if (!deliveryForm.reportValidity()) return;
+
+      const payload = {
+        supplier: document.getElementById("supplier").value,
+        material: document.getElementById("material").value,
+        quantity: parseFloat(document.getElementById("quantity").value),
+        delivery_date: deliveryDateInput.value,
+      };
+
+      deliverySubmitBtn.disabled = true;
+      try {
+        await BioPlant.apiJson("/api/deliveries", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        deliveryStatusMsg.textContent = "Saved";
+        document.getElementById("supplier").value = "";
+        document.getElementById("quantity").value = "";
+        await loadLogistics();
+      } catch (err) {
+        deliveryStatusMsg.className = "error-note";
+        deliveryStatusMsg.textContent = err.message;
+      } finally {
+        deliverySubmitBtn.disabled = false;
+      }
+    });
+
+    loadLogistics();
+  </script>
+</body>
+</html>
